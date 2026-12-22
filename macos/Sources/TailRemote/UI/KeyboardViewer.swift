@@ -4,8 +4,8 @@ import WebKit
 
 /// Route shortcuts only while the peer window has keyboard focus.
 @MainActor
-final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate {
-    private static var viewers: [URL: KeyboardViewer] = [:]
+final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate, WKDownloadDelegate {
+    private static var viewers: [ObjectIdentifier: KeyboardViewer] = [:]
 
     static var enabled: Bool {
         get { UserDefaults.standard.bool(forKey: "keyboardPassthrough") }
@@ -18,9 +18,14 @@ final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate {
     }
 
     static func open(_ url: URL) -> Bool {
-        let existing = viewers[url]
+        let existing = viewers.values.first {
+            url.path.hasPrefix("/display/") ? ($0.web.url ?? $0.url) == url : $0.url == url
+        }
         let viewer = existing ?? KeyboardViewer(url)
-        viewers[url] = viewer
+        viewers[ObjectIdentifier(viewer)] = viewer
+        if !viewer.ready && !viewer.web.isLoading {
+            viewer.web.load(URLRequest(url: url))
+        }
         NSApp.activate(ignoringOtherApps: true)
         viewer.window.makeKeyAndOrderFront(nil)
         if !AXIsProcessTrusted() { _ = PlatformPermissions.request("control") }
@@ -48,7 +53,6 @@ final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate {
         window.delegate = self
         window.contentView = web
         web.navigationDelegate = self
-        web.load(URLRequest(url: url))
     }
 
     nonisolated static func isExit(_ code: UInt16, _ flags: NSEvent.ModifierFlags) -> Bool {
@@ -107,13 +111,64 @@ final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate {
     func windowDidResignKey(_ notification: Notification) { releaseKeys() }
     func windowWillClose(_ notification: Notification) {
         releaseKeys()
-        Self.viewers[url] = nil
+        Self.viewers[ObjectIdentifier(self)] = nil
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        let next = action.request.url
-        decisionHandler(next?.scheme == url.scheme && next?.host == url.host && next?.port == url.port ? .allow : .cancel)
+        guard let next = action.request.url, next.scheme == url.scheme,
+              next.host == url.host, next.port == url.port else {
+            decisionHandler(.cancel)
+            return
+        }
+        if action.shouldPerformDownload {
+            decisionHandler(.download)
+        } else if action.targetFrame == nil {
+            decisionHandler(.cancel)
+            if next.path.hasPrefix("/display/") { _ = Self.open(next) }
+        } else {
+            decisionHandler(.allow)
+        }
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    private var replacements: [WKDownload: (temp: URL, destination: URL)] = [:]
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
+                  suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = (suggestedFilename as NSString).lastPathComponent
+        panel.beginSheetModal(for: window) { [self] result in
+            guard result == .OK, let destination = panel.url else { return completionHandler(nil) }
+            // WebKit requires a new file even after the user confirms Replace.
+            guard FileManager.default.fileExists(atPath: destination.path) else {
+                return completionHandler(destination)
+            }
+            let temp = destination.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+            replacements[download] = (temp, destination)
+            completionHandler(temp)
+        }
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let file = replacements.removeValue(forKey: download) else { return }
+        do {
+            _ = try FileManager.default.replaceItemAt(file.destination, withItemAt: file.temp)
+        } catch {
+            NSAlert(error: error).beginSheetModal(for: window)
+        }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if let file = replacements.removeValue(forKey: download) {
+            try? FileManager.default.removeItem(at: file.temp)
+        }
+        if (error as NSError).code != NSURLErrorCancelled {
+            NSAlert(error: error).beginSheetModal(for: window)
+        }
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
