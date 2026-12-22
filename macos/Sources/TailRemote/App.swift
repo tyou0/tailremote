@@ -564,8 +564,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func openViewerURL(
         _ url: URL,
         peerName: String,
+        captureKeyboard: Bool,
         completion: @escaping @MainActor ((opened: Bool, focusedExisting: Bool)) -> Void
     ) {
+        if captureKeyboard, url.scheme == "https" {
+            completion((true, KeyboardViewer.open(url)))
+            return
+        }
         if focusExistingViewerWindow(peerName: peerName, host: url.host) {
             completion((true, true))
             return
@@ -604,6 +609,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func openPeer(id: String, fallbackTitle: String) {
         guard !openingPeerIDs.contains(id) else { return }
+        let captureKeyboard = NSEvent.modifierFlags.contains(.option)
         openingPeerIDs.append(id)
         let presentError: @MainActor (Error) -> Void = { [weak self] error in
             guard let self else { return }
@@ -631,7 +637,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     }
                     let matchedPeer = self.peers.first { $0.id == id }
                     let peerName = matchedPeer?.name ?? fallbackTitle
-                    self.openViewerURL(url, peerName: peerName) { [weak self] openResult in
+                    self.openViewerURL(url, peerName: peerName, captureKeyboard: captureKeyboard) { [weak self] openResult in
                         guard let self else { return }
                         guard openResult.opened else {
                             self.openingPeerIDs.removeAll { $0 == id }
