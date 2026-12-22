@@ -2,10 +2,20 @@ import AppKit
 import Carbon
 import WebKit
 
-/// Option-click a peer to route shortcuts through a focused web view.
+/// Route shortcuts only while the peer window has keyboard focus.
 @MainActor
 final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate {
     private static var viewers: [URL: KeyboardViewer] = [:]
+
+    static var enabled: Bool {
+        get { UserDefaults.standard.bool(forKey: "keyboardPassthrough") }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "keyboardPassthrough")
+            for viewer in viewers.values {
+                if newValue { viewer.capture() } else { viewer.releaseKeys() }
+            }
+        }
+    }
 
     static func open(_ url: URL) -> Bool {
         let existing = viewers[url]
@@ -50,6 +60,7 @@ final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate {
               let view = window.firstResponder as? NSView, view === web || view.isDescendant(of: web)
         else { return false }
         if key.type == .keyDown && Self.isExit(key.keyCode, key.modifierFlags) {
+            releaseKeys()
             window.miniaturize(nil)
         } else if key.type == .keyDown {
             web.keyDown(with: key)
@@ -60,7 +71,7 @@ final class KeyboardViewer: NSObject, NSWindowDelegate, WKNavigationDelegate {
     }
 
     private func capture() {
-        guard ready, window.isKeyWindow, tap == nil else { return }
+        guard Self.enabled, ready, window.isKeyWindow, tap == nil else { return }
         window.makeFirstResponder(web)
         let name = url.host ?? "TailRemote"
         window.title = "\(name) — Keyboard capture unavailable • Check Accessibility"
