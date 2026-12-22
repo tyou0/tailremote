@@ -90,8 +90,6 @@ extension AppLanguage {
     devices.connect
     devices.connected
     devices.show
-    footer.keyboard
-    footer.keyboardHelp
     footer.remoteUnlock
     footer.remoteUnlockHelp
     footer.launchAtLogin
@@ -166,8 +164,6 @@ extension AppLanguage {
         Connect
         Connected
         Show
-        Keyboard Passthrough
-        Forward shortcuts to the focused remote desktop. Press ⌃⌥Esc to release.
         Remote unlock
         Allow typing your password remotely on the macOS Lock Screen
         Launch at login
@@ -240,8 +236,6 @@ extension AppLanguage {
         连接
         已连接
         切换
-        键盘直通
-        将快捷键转发到当前远程桌面。按 ⌃⌥Esc 退出。
         远程解锁
         允许在 macOS 锁屏界面远程输入密码
         开机自启
@@ -314,8 +308,6 @@ extension AppLanguage {
         連線
         已連線
         切換
-        鍵盤直通
-        將快捷鍵轉送至目前的遠端桌面。按 ⌃⌥Esc 退出。
         遠端解鎖
         允許在 macOS 鎖定畫面遠端輸入密碼
         登入時啟動
@@ -388,8 +380,6 @@ extension AppLanguage {
         接続
         接続済み
         表示
-        キーボード転送
-        リモート画面にショートカットを転送します。⌃⌥Esc で解除します。
         リモートロック解除
         macOS のロック画面でリモートからのパスワード入力を許可
         ログイン時に起動
@@ -462,8 +452,6 @@ extension AppLanguage {
         연결
         연결됨
         전환
-        키보드 전달
-        활성 원격 화면으로 단축키를 보냅니다. ⌃⌥Esc로 해제합니다.
         원격 잠금 해제
         macOS 잠금 화면에서 원격으로 암호 입력 허용
         로그인 시 실행
@@ -536,8 +524,6 @@ extension AppLanguage {
         Verbinden
         Verbunden
         Anzeigen
-        Tastatur durchreichen
-        Kurzbefehle an den aktiven Remotedesktop senden. Mit ⌃⌥Esc freigeben.
         Fernentsperrung
         Passworteingabe auf dem macOS-Sperrbildschirm erlauben
         Bei Anmeldung öffnen
@@ -610,8 +596,6 @@ extension AppLanguage {
         Se connecter
         Connecté
         Afficher
-        Transfert du clavier
-        Transférer les raccourcis au bureau distant actif. Appuyez sur ⌃⌥Esc pour libérer le clavier.
         Déverrouillage à distance
         Autoriser la saisie du mot de passe à distance sur l’écran verrouillé
         Ouvrir avec la session
@@ -684,8 +668,6 @@ extension AppLanguage {
         Conectar
         Conectado
         Mostrar
-        Reenvío de teclado
-        Enviar atajos al escritorio remoto activo. Pulsa ⌃⌥Esc para liberar el teclado.
         Desbloqueo remoto
         Permitir escribir la contraseña a distancia en la pantalla de bloqueo de macOS
         Abrir al iniciar sesión
@@ -758,8 +740,6 @@ extension AppLanguage {
         Conectar
         Conectado
         Mostrar
-        Encaminhar teclado
-        Enviar atalhos à área de trabalho remota ativa. Pressione ⌃⌥Esc para liberar o teclado.
         Desbloqueio remoto
         Permitir digitar sua senha na tela bloqueada do macOS
         Abrir ao iniciar sessão

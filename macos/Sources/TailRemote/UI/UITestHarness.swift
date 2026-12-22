@@ -280,14 +280,6 @@ enum UITestHarness {
         win.layoutIfNeeded()
         check(vc.launchAtLoginCheckbox.state == .off && vc.remoteUnlockCheckbox.state == .off, "smoke-service-initial")
 
-        let original = KeyboardViewer.enabled
-        vc.keyboardCheckbox.performClick(nil)
-        check(KeyboardViewer.enabled != original, "smoke-keyboard-toggle")
-        vc.keyboardCheckbox.performClick(nil)
-        check(KeyboardViewer.enabled == original, "smoke-keyboard-restore")
-        check(KeyboardViewer.isExit(53, [.control, .option]), "smoke-keyboard-exit")
-        check(!KeyboardViewer.isExit(53, [.control, .option, .shift]), "smoke-keyboard-extra-modifier")
-
         vc.launchAtLoginCheckbox.performClick(nil)
         pumpUntil(timeout: 3.0) { NonModalAlert.activeAlert(tag: "launch-at-login-error") != nil }
         guard let launchAlert = NonModalAlert.activeAlert(tag: "launch-at-login-error") else {

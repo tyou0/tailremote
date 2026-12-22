@@ -52,7 +52,6 @@ final class HubViewController: NSViewController {
     private var lastFooterLanguageCode: String?
     private var lastFooterAppVersion: String?
     private let displayErrorLabel = HubTheme.makeLabel("", size: 12, color: .systemRed)
-    let keyboardCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     let remoteUnlockCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     let launchAtLoginCheckbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
 
@@ -200,11 +199,7 @@ final class HubViewController: NSViewController {
 
         displayErrorLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        for (cb, action) in [
-            (keyboardCheckbox, #selector(toggleKeyboard(_:))),
-            (remoteUnlockCheckbox, #selector(toggleRemoteUnlock(_:))),
-            (launchAtLoginCheckbox, #selector(toggleLaunchAtLogin(_:)))
-        ] {
+        for (cb, action) in [(remoteUnlockCheckbox, #selector(toggleRemoteUnlock(_:))), (launchAtLoginCheckbox, #selector(toggleLaunchAtLogin(_:)))] {
             cb.target = self
             cb.action = action
             cb.translatesAutoresizingMaskIntoConstraints = false
@@ -213,16 +208,13 @@ final class HubViewController: NSViewController {
             cb.setContentCompressionResistancePriority(.init(480), for: .horizontal)
         }
 
-        let remoteSettings = HubTheme.makeStack([
-            HubTheme.makeSpacer(), keyboardCheckbox, remoteUnlockCheckbox
-        ], orientation: .horizontal, alignment: .centerY, spacing: 12)
         let appSettings = HubTheme.makeStack([
             footerUpdateBox,
             displayErrorLabel,
             HubTheme.makeSpacer(),
             launchAtLoginCheckbox
         ], orientation: .horizontal, alignment: .centerY, spacing: 12)
-        let footerStack = HubTheme.makeStack([remoteSettings, appSettings], orientation: .vertical, alignment: .width, spacing: 6)
+        let footerStack = KeyboardPassthroughButton.footer(appSettings, remoteUnlockCheckbox)
         footerBar.addSubview(footerStack)
         footerStack.pinEdges(to: footerBar, horizontal: 18, vertical: 12)
 
@@ -364,10 +356,6 @@ final class HubViewController: NSViewController {
             .font: NSFont.systemFont(ofSize: 12.5),
             .foregroundColor: NSColor.secondaryLabelColor
         ]
-        keyboardCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.keyboard"), attributes: checkboxAttrs)
-        keyboardCheckbox.state = KeyboardViewer.enabled ? .on : .off
-        keyboardCheckbox.toolTip = lang.t("footer.keyboardHelp")
-
         remoteUnlockCheckbox.attributedTitle = NSAttributedString(string: lang.t("footer.remoteUnlock"), attributes: checkboxAttrs)
         remoteUnlockCheckbox.state = state.lockScreenAccess ? .on : .off
         remoteUnlockCheckbox.toolTip = lang.t("footer.remoteUnlockHelp")
@@ -581,10 +569,6 @@ final class HubViewController: NSViewController {
         ]
         let prefix = map[AppLanguage.shared.resolvedCode] ?? ""
         return URL(string: "https://tailremote.com\(prefix)/docs#troubleshooting")!
-    }
-
-    @objc private func toggleKeyboard(_ sender: NSButton) {
-        KeyboardViewer.enabled = sender.state == .on
     }
 
     @objc private func toggleRemoteUnlock(_ sender: NSButton) {
