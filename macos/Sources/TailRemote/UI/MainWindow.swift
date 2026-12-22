@@ -208,13 +208,13 @@ final class HubViewController: NSViewController {
             cb.setContentCompressionResistancePriority(.init(480), for: .horizontal)
         }
 
-        let footerStack = HubTheme.makeStack([
+        let appSettings = HubTheme.makeStack([
             footerUpdateBox,
             displayErrorLabel,
             HubTheme.makeSpacer(),
-            remoteUnlockCheckbox,
             launchAtLoginCheckbox
         ], orientation: .horizontal, alignment: .centerY, spacing: 12)
+        let footerStack = KeyboardPassthroughButton.footer(appSettings, remoteUnlockCheckbox)
         footerBar.addSubview(footerStack)
         footerStack.pinEdges(to: footerBar, horizontal: 18, vertical: 12)
 

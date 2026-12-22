@@ -566,6 +566,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         peerName: String,
         completion: @escaping @MainActor ((opened: Bool, focusedExisting: Bool)) -> Void
     ) {
+        if KeyboardViewer.enabled, url.scheme == "https" {
+            completion((true, KeyboardViewer.open(url)))
+            return
+        }
         if focusExistingViewerWindow(peerName: peerName, host: url.host) {
             completion((true, true))
             return
